@@ -1,0 +1,36 @@
+# Equivalent of application.yml. Every key here can be overridden by an
+# environment variable at container start -- see README "Configuration
+# Reference" for the full list (kept identical to the original project so
+# existing docker-compose / k8s env blocks work unchanged).
+
+postgres:
+  host: localhost
+  port: 5432
+  database: rate_limiter
+  user: darl
+  password: darl_secret
+  pool_size: 10
+
+redis:
+  host: localhost
+  port: 6379
+
+server:
+  http_port: 8080
+  grpc_port: 9091
+
+rate_limiter:
+  default_algorithm: GCRA
+  default_rate_per_second: 100
+  default_burst_size: 200
+  default_window_seconds: 60
+
+adaptive:
+  enabled: true
+  inference_url: http://localhost:8000
+  cache_ttl_seconds: 300
+  circuit_breaker_threshold: 5
+
+shadow_mode:
+  enabled: true
+  experiment_id: exp-001

@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+// Package used in the generated C++ namespace (darl::ratelimit) and the
+// gRPC service descriptor. Identical wire contract to the original Java
+// service — any existing grpcurl / client generated from this file keeps
+// working unchanged against the C++ server.
+package darl.ratelimit;
+
+option cc_enable_arenas = true;
+
+// ---------------------------------------------------------------------------
+// Service definition
+// ---------------------------------------------------------------------------
+
+service RateLimitService {
+    // Attempt to consume one token for the given client.
+    // Returns the same decision data as the REST endpoint.
+    rpc CheckLimit (CheckLimitRequest) returns (CheckLimitResponse);
+}
+
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+
+message CheckLimitRequest {
+    // API-key, user-id, IP, or service name
+    string client_id = 1;
+}
+
+message CheckLimitResponse {
+    // true -> request may proceed; false -> rate limit exceeded (429 equivalent)
+    bool   allowed               = 1;
+    string client_id             = 2;
+    // The limit that was applied (requests per window)
+    int32  limit                 = 3;
+    // Remaining requests in the current window
+    int32  remaining             = 4;
+    // Unix epoch second when the current window resets
+    int64  reset_at_epoch_second = 5;
+    // Algorithm that produced this result (GCRA, TOKEN_BUCKET, ...)
+    string algorithm             = 6;
+    // Human-readable message ("OK" or "Rate limit exceeded")
+    string message               = 7;
+}
