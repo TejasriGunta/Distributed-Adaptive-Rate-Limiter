@@ -1,7 +1,5 @@
 #pragma once
-// Domain-specific facade over MetricsRegistry -- equivalent to
-// RateLimitMetricsService.java. Metric names match the original exactly
-// so the existing Grafana dashboard JSON keeps working unmodified.
+// Domain-specific facade over MetricsRegistry for decision and latency metrics.
 
 #include "darl/MetricsRegistry.hpp"
 #include "darl/Models.hpp"
@@ -16,12 +14,6 @@ public:
 
     void recordDecision(const std::string& clientId, const RateLimitResult& result);
     void recordLatency(const std::string& algorithm, double seconds);
-    void setAdaptiveLimit(const std::string& clientId, int limit);
-    void recordAnomalyEvent(const std::string& clientId);
-    void recordAdaptiveCacheHit();
-    void recordAdaptiveCacheMiss();
-    void setCircuitBreakerOpen(bool open);
-    void recordShadowDivergence();
 
 private:
     MetricsRegistry& registry_;

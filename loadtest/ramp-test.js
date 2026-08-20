@@ -1,15 +1,9 @@
 /**
  * Ramp Test — gradually scale to 1000 RPS across 4 client IDs.
  *
- * Thresholds are tuned for Docker-on-Windows where host.docker.internal
- * adds ~13 ms of fixed network overhead. For native k6 on the same host,
- * p99 will be ~3-5 ms; the GCRA Lua script itself runs in <1 ms on Redis.
+ * The GCRA Lua script itself should run in <1 ms when Redis is local.
  *
- * Run:
- *   Get-Content loadtest/ramp-test.js | docker run --rm -i grafana/k6 run `
- *     --env BASE_URL=http://host.docker.internal:8080 -
- *
- *   # Override thresholds for native k6 (no Docker overhead):
+ * Run with k6 installed locally:
  *   k6 run --env P99_MS=10 loadtest/ramp-test.js
  */
 import http from 'k6/http';
@@ -24,8 +18,7 @@ const checkLatency    = new Trend('check_latency_ms', true);
 // ── Config ────────────────────────────────────────────────────────────────────
 const BASE_URL   = __ENV.BASE_URL || 'http://localhost:8080';
 const CLIENT_IDS = ['client-1', 'client-2', 'client-3', 'client-4'];
-// Docker-on-Windows adds ~13 ms overhead; native k6 can use P99_MS=10
-const P99_MS     = parseInt(__ENV.P99_MS || '50', 10);
+const P99_MS     = parseInt(__ENV.P99_MS || '10', 10);
 
 // ── Scenario ──────────────────────────────────────────────────────────────────
 export const options = {

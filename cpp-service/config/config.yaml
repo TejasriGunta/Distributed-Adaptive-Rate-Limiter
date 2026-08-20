@@ -1,7 +1,5 @@
-# Equivalent of application.yml. Every key here can be overridden by an
-# environment variable at container start -- see README "Configuration
-# Reference" for the full list (kept identical to the original project so
-# existing docker-compose / k8s env blocks work unchanged).
+# Local service configuration. Values can also be overridden with environment
+# variables; see the README for the supported names.
 
 postgres:
   host: localhost
@@ -24,13 +22,3 @@ rate_limiter:
   default_rate_per_second: 100
   default_burst_size: 200
   default_window_seconds: 60
-
-adaptive:
-  enabled: true
-  inference_url: http://localhost:8000
-  cache_ttl_seconds: 300
-  circuit_breaker_threshold: 5
-
-shadow_mode:
-  enabled: true
-  experiment_id: exp-001

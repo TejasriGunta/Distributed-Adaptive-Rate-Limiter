@@ -24,26 +24,6 @@ int envOr(const char* name, int fallback) {
     }
 }
 
-long envOrL(const char* name, long fallback) {
-    const char* v = std::getenv(name);
-    if (v == nullptr) return fallback;
-    try {
-        return std::stol(v);
-    } catch (...) {
-        return fallback;
-    }
-}
-
-bool envOrB(const char* name, bool fallback) {
-    const char* v = std::getenv(name);
-    if (v == nullptr) return fallback;
-    std::string s(v);
-    return s == "1" || s == "true" || s == "TRUE";
-}
-
-// SPRING_DATASOURCE_URL looks like jdbc:postgresql://host:port/db --
-// parse host/port/db out of it so the same env var name from the original
-// docker-compose / k8s manifests keeps working unmodified.
 void applyJdbcUrlOverride(PostgresConfig& pg) {
     const char* v = std::getenv("SPRING_DATASOURCE_URL");
     if (v == nullptr) return;
@@ -95,31 +75,17 @@ AppConfig AppConfig::load(const std::string& yamlPath) {
             if (n["default_burst_size"]) cfg.rateLimiter.defaultBurstSize = n["default_burst_size"].as<int>();
             if (n["default_window_seconds"]) cfg.rateLimiter.defaultWindowSeconds = n["default_window_seconds"].as<int>();
         }
-        if (auto n = root["adaptive"]) {
-            if (n["enabled"]) cfg.adaptive.enabled = n["enabled"].as<bool>();
-            if (n["inference_url"]) cfg.adaptive.inferenceUrl = n["inference_url"].as<std::string>();
-            if (n["cache_ttl_seconds"]) cfg.adaptive.cacheTtlSeconds = n["cache_ttl_seconds"].as<long>();
-            if (n["circuit_breaker_threshold"]) cfg.adaptive.circuitBreakerThreshold = n["circuit_breaker_threshold"].as<int>();
-        }
-        if (auto n = root["shadow_mode"]) {
-            if (n["enabled"]) cfg.shadowMode.enabled = n["enabled"].as<bool>();
-            if (n["experiment_id"]) cfg.shadowMode.experimentId = n["experiment_id"].as<std::string>();
-        }
     } catch (const std::exception& e) {
         DARL_LOG_WARN(kTag, std::string("could not load ") + yamlPath +
                                  " (" + e.what() + ") -- using built-in defaults");
     }
 
-    // Environment overrides -- same variable names as the original
-    // Spring Boot deployment (see README "Environment variable overrides").
+    // Environment overrides are useful when running the service locally.
     applyJdbcUrlOverride(cfg.postgres);
     cfg.postgres.user = envOr("SPRING_DATASOURCE_USERNAME", cfg.postgres.user);
     cfg.postgres.password = envOr("SPRING_DATASOURCE_PASSWORD", cfg.postgres.password);
     cfg.redis.host = envOr("SPRING_DATA_REDIS_HOST", cfg.redis.host);
     cfg.redis.port = envOr("SPRING_DATA_REDIS_PORT", cfg.redis.port);
-    cfg.adaptive.inferenceUrl = envOr("DARL_ADAPTIVE_INFERENCE_URL", cfg.adaptive.inferenceUrl);
-    cfg.adaptive.enabled = envOrB("DARL_ADAPTIVE_ENABLED", cfg.adaptive.enabled);
-    cfg.shadowMode.enabled = envOrB("DARL_SHADOW_MODE_ENABLED", cfg.shadowMode.enabled);
     cfg.server.httpPort = envOr("DARL_HTTP_PORT", cfg.server.httpPort);
     cfg.server.grpcPort = envOr("DARL_GRPC_PORT", cfg.server.grpcPort);
 

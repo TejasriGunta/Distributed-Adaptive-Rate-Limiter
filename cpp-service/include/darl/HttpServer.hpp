@@ -1,8 +1,7 @@
 #pragma once
 // Minimal multi-threaded HTTP/1.1 server -- replaces Spring MVC's
 // embedded Tomcat for the REST layer (RateLimitController,
-// BenchmarkController, ABExperimentController, CacheAdminController,
-// plus /actuator/health and /actuator/prometheus).
+// BenchmarkController, CacheAdminController, and actuator endpoints).
 //
 // Deliberately simple: one worker-pool thread per connection, no
 // keep-alive (every response closes the connection, like the original
@@ -11,6 +10,13 @@
 
 #include "darl/ThreadPool.hpp"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#ifdef ERROR
+#undef ERROR
+#endif
+#endif
+
 #include <functional>
 #include <map>
 #include <memory>
@@ -18,6 +24,12 @@
 #include <vector>
 
 namespace darl::web {
+
+#ifdef _WIN32
+using SocketHandle = SOCKET;
+#else
+using SocketHandle = int;
+#endif
 
 struct Request {
     std::string method;
@@ -62,7 +74,7 @@ private:
         Handler handler;
     };
 
-    void handleConnection(int clientFd);
+    void handleConnection(SocketHandle clientFd);
     Response dispatch(Request& req);
     static bool matchRoute(const Route& route, const std::string& method,
                             const std::vector<std::string>& pathSegments,
@@ -70,7 +82,12 @@ private:
 
     std::vector<Route> routes_;
     std::unique_ptr<ThreadPool> pool_;
-    int listenFd_ = -1;
+        SocketHandle listenFd_ =
+    #ifdef _WIN32
+        INVALID_SOCKET;
+    #else
+        -1;
+    #endif
     bool stopping_ = false;
 };
 

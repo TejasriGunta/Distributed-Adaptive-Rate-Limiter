@@ -1,8 +1,7 @@
 #pragma once
 // Thin connection-pooled wrapper over hiredis. Plays the role of
 // StringRedisTemplate + DefaultRedisScript from the original Spring code:
-// every rate limiter's Lua script is executed here via EVAL, and the
-// adaptive-limit cache reads/writes plain GET/SETEX.
+// every rate limiter's Lua script is executed here via EVAL.
 //
 // hiredis contexts are not thread-safe for concurrent commands, so this
 // pool hands out one exclusive connection per call (RAII "Lease") drawn

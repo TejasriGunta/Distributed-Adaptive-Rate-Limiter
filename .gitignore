@@ -1,7 +1,4 @@
 cpp-service/build/
 cpp-service/generated/
-ml-service/model/
-ml-service/data/
-ml-service/__pycache__/
 **/__pycache__/
 *.pyc

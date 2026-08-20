@@ -1,10 +1,14 @@
 #include "darl/HttpServer.hpp"
 #include "darl/Logger.hpp"
 
+#ifdef _WIN32
+#include <ws2tcpip.h>
+#else
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
 
 #include <cstring>
 #include <sstream>
@@ -13,6 +17,14 @@ namespace darl::web {
 
 namespace {
 constexpr const char* kTag = "HttpServer";
+
+void closeSocket(SocketHandle socket) {
+#ifdef _WIN32
+    closesocket(socket);
+#else
+    close(socket);
+#endif
+}
 
 std::vector<std::string> splitPath(const std::string& path) {
     std::vector<std::string> segments;
@@ -121,11 +133,25 @@ Response HttpServer::dispatch(Request& req) {
 }
 
 void HttpServer::listen(int port) {
+#ifdef _WIN32
+    WSADATA wsaData{};
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+        throw std::runtime_error("WSAStartup() failed");
+    }
+#endif
     listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
+#ifdef _WIN32
+    if (listenFd_ == INVALID_SOCKET) throw std::runtime_error("socket() failed");
+#else
     if (listenFd_ < 0) throw std::runtime_error("socket() failed");
+#endif
 
     int opt = 1;
+#ifdef _WIN32
+    setsockopt(listenFd_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
+#else
     setsockopt(listenFd_, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+#endif
 
     struct sockaddr_in addr {};
     addr.sin_family = AF_INET;
@@ -144,8 +170,13 @@ void HttpServer::listen(int port) {
     while (!stopping_) {
         struct sockaddr_in clientAddr {};
         socklen_t clientLen = sizeof(clientAddr);
-        int clientFd = accept(listenFd_, reinterpret_cast<struct sockaddr*>(&clientAddr), &clientLen);
+    #ifdef _WIN32
+        SocketHandle clientFd = accept(listenFd_, reinterpret_cast<struct sockaddr*>(&clientAddr), &clientLen);
+        if (clientFd == INVALID_SOCKET) {
+    #else
+        SocketHandle clientFd = accept(listenFd_, reinterpret_cast<struct sockaddr*>(&clientAddr), &clientLen);
         if (clientFd < 0) {
+    #endif
             if (stopping_) break;
             continue;
         }
@@ -156,29 +187,37 @@ void HttpServer::listen(int port) {
 void HttpServer::stop() {
     if (stopping_) return;
     stopping_ = true;
+#ifdef _WIN32
+    if (listenFd_ != INVALID_SOCKET) {
+        ::shutdown(listenFd_, SD_BOTH);
+        closeSocket(listenFd_);
+        listenFd_ = INVALID_SOCKET;
+    }
+#else
     if (listenFd_ >= 0) {
         ::shutdown(listenFd_, SHUT_RDWR);
-        ::close(listenFd_);
+        closeSocket(listenFd_);
         listenFd_ = -1;
     }
+#endif
 }
 
-void HttpServer::handleConnection(int clientFd) {
+void HttpServer::handleConnection(SocketHandle clientFd) {
     std::string buffer;
     char chunk[4096];
 
     // Read until we have the full header block.
     size_t headerEnd = std::string::npos;
     while (headerEnd == std::string::npos) {
-        ssize_t n = recv(clientFd, chunk, sizeof(chunk), 0);
+        int n = recv(clientFd, chunk, sizeof(chunk), 0);
         if (n <= 0) {
-            close(clientFd);
+            closeSocket(clientFd);
             return;
         }
         buffer.append(chunk, static_cast<size_t>(n));
         headerEnd = buffer.find("\r\n\r\n");
         if (buffer.size() > 1 << 20) { // 1MB header guard
-            close(clientFd);
+            closeSocket(clientFd);
             return;
         }
     }
@@ -210,7 +249,7 @@ void HttpServer::handleConnection(int clientFd) {
     }
 
     while (static_cast<long>(bodySoFar.size()) < contentLength) {
-        ssize_t n = recv(clientFd, chunk, sizeof(chunk), 0);
+        int n = recv(clientFd, chunk, sizeof(chunk), 0);
         if (n <= 0) break;
         bodySoFar.append(chunk, static_cast<size_t>(n));
     }
@@ -241,11 +280,11 @@ void HttpServer::handleConnection(int clientFd) {
     std::string outStr = out.str();
     size_t sent = 0;
     while (sent < outStr.size()) {
-        ssize_t n = send(clientFd, outStr.data() + sent, outStr.size() - sent, 0);
+        int n = send(clientFd, outStr.data() + sent, static_cast<int>(outStr.size() - sent), 0);
         if (n <= 0) break;
         sent += static_cast<size_t>(n);
     }
-    close(clientFd);
+    closeSocket(clientFd);
 }
 
 } // namespace darl::web

@@ -1,11 +1,9 @@
 // Entry point -- equivalent of RateLimiterApplication.java. Wires every
-// component together (no DI framework: plain constructor injection),
+// components together (no DI framework: plain constructor injection),
 // runs migrations, validates storage backends, warms the config cache,
-// starts the background threads (config-cache refresh, anomaly detector),
+// starts the asynchronous audit thread pool,
 // and serves REST (http_port) + optionally gRPC (grpc_port) until SIGINT/SIGTERM.
 
-#include "darl/AdaptiveRateLimitService.hpp"
-#include "darl/AnomalyDetector.hpp"
 #include "darl/AppConfig.hpp"
 #include "darl/AuditService.hpp"
 #include "darl/BenchmarkService.hpp"
@@ -19,16 +17,12 @@
 #include "darl/RateLimitService.hpp"
 #include "darl/RateLimiterFactory.hpp"
 #include "darl/RedisPool.hpp"
-#include "darl/ShadowModeService.hpp"
 #include "darl/StartupValidator.hpp"
 #include "darl/ThreadPool.hpp"
 #include "darl/rest/ActuatorController.hpp"
 #include "darl/rest/BenchmarkController.hpp"
 #include "darl/rest/CacheAdminController.hpp"
-#include "darl/rest/ExperimentController.hpp"
 #include "darl/rest/RateLimitController.hpp"
-#include "darl/storage/AbExperimentResultRepository.hpp"
-#include "darl/storage/AnomalyEventRepository.hpp"
 #include "darl/storage/AuditLogRepository.hpp"
 #include "darl/storage/ClientConfigRepository.hpp"
 
@@ -69,8 +63,6 @@ int main(int argc, char** argv) {
 
     darl::storage::ClientConfigRepository clientConfigRepo(postgres);
     darl::storage::AuditLogRepository auditLogRepo(postgres);
-    darl::storage::AnomalyEventRepository anomalyEventRepo(postgres);
-    darl::storage::AbExperimentResultRepository abExperimentRepo(postgres);
 
     darl::StartupValidator::run(redis, postgres, clientConfigRepo);
 
@@ -83,25 +75,13 @@ int main(int argc, char** argv) {
 
     darl::RateLimiterFactory limiterFactory(redis);
 
-    // Thread pools -- pool sizes mirror the original AsyncConfig.java
-    // executors (auditExecutor max=8, adaptiveExecutor max=4, shadowExecutor max=4).
+    // Audit writes run off the request path so Redis decisions stay fast.
     darl::ThreadPool auditExecutor(8, "audit");
-    darl::ThreadPool adaptiveExecutor(4, "adaptive");
-    darl::ThreadPool shadowExecutor(4, "shadow");
 
     darl::AuditService auditService(auditLogRepo, auditExecutor);
-    darl::AdaptiveRateLimitService adaptiveService(redis, auditLogRepo, metricsService,
-                                                    adaptiveExecutor, config.adaptive);
-    darl::ShadowModeService shadowService(abExperimentRepo, limiterFactory, metricsService,
-                                           shadowExecutor, config.shadowMode.experimentId);
 
     darl::RateLimitService rateLimitService(configCache, limiterFactory, config.rateLimiter,
-                                             auditService, adaptiveService, shadowService,
-                                             metricsService, config.adaptive.enabled,
-                                             config.shadowMode.enabled);
-
-    darl::AnomalyDetector anomalyDetector(auditLogRepo, anomalyEventRepo, metricsService);
-    anomalyDetector.start();
+                                             auditService, metricsService);
 
     darl::BenchmarkService benchmarkService(limiterFactory);
 
@@ -123,7 +103,6 @@ int main(int argc, char** argv) {
     darl::rest::registerRateLimitController(server, rateLimitService);
     darl::rest::registerCacheAdminController(server, configCache);
     darl::rest::registerBenchmarkController(server, benchmarkService);
-    darl::rest::registerExperimentController(server, abExperimentRepo);
     darl::rest::registerActuatorController(server, redis, postgres, metricsRegistry);
 
     DARL_LOG_INFO(kTag, "=== darl-cpp ready ===");

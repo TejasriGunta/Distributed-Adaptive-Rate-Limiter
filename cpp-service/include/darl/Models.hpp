@@ -1,9 +1,5 @@
 #pragma once
-// Plain data structs mirroring the original JPA entities
-// (ClientConfig, AuditLog, AnomalyEvent, AbExperimentResult) and the
-// RateLimitResult value object. No ORM -- rows are mapped by hand in the
-// *Repository classes (see storage/, audit/, shadow/), same spirit as the
-// original project's @Query native-SQL methods.
+// Plain data structs used by the rate limiter and its audit repository.
 
 #include <cstdint>
 #include <optional>
@@ -90,30 +86,6 @@ struct AuditLog {
     int64_t currentCount = 0;
     std::string redisShard;
     std::string traceId;
-};
-
-// anomaly_events row
-struct AnomalyEvent {
-    std::string clientId;
-    double zScore = 0.0;
-    double rpsAtSpike = 0.0;
-    double rollingMean = 0.0;
-    double rollingStddev = 0.0;
-    std::string actionTaken = "ALERTED";
-};
-
-// ab_experiment_results row
-struct AbExperimentResult {
-    int64_t id = 0;
-    std::string experimentId;
-    std::string clientId;
-    std::string recordedAt;
-    int staticLimit = 0;
-    int adaptiveLimit = 0;
-    double divergencePct = 0.0;
-    double actualRps = 0.0;
-    std::string decisionStatic;
-    std::string decisionAdaptive;
 };
 
 } // namespace darl

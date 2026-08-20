@@ -10,7 +10,7 @@ constexpr const char* kTag = "Startup";
 }
 
 void StartupValidator::run(RedisPool& redis, PostgresPool& pg, storage::ClientConfigRepository& repo) {
-    DARL_LOG_INFO(kTag, "=== distributed_adaptive_rate_limiter (C++) starting up ===");
+    DARL_LOG_INFO(kTag, "=== distributed_rate_limiter (C++) starting up ===");
 
     try {
         std::string pong = redis.ping();

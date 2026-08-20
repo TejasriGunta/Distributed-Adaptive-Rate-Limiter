@@ -50,6 +50,9 @@ target_link_libraries(darl_core PUBLIC
     nlohmann_json::nlohmann_json
     Threads::Threads
 )
+if(WIN32)
+    target_link_libraries(darl_core PUBLIC ws2_32)
+endif()
 target_compile_options(darl_core PRIVATE -Wall -Wextra)
 
 set(DARL_APP_SOURCES "${CMAKE_SOURCE_DIR}/src/main.cpp")

@@ -1,13 +1,12 @@
 #pragma once
-// Fixed-size thread pool used to stand in for Spring's @Async executors
-// (auditExecutor / adaptiveExecutor / shadowExecutor from AsyncConfig.java).
-// The rate-limit hot path submits work here and returns immediately;
-// the pool's worker threads do the actual Postgres/HTTP I/O.
+// Fixed-size thread pool for asynchronous audit writes. The rate-limit hot
+// path submits work here and returns immediately.
 
 #include <condition_variable>
 #include <functional>
 #include <mutex>
 #include <queue>
+#include <string>
 #include <thread>
 #include <vector>
 

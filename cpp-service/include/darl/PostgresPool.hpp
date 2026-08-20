@@ -1,8 +1,7 @@
 #pragma once
 // libpqxx connection pool -- the C++ equivalent of the HikariCP pool
-// configured in application.yml (darl-pg-pool, 25 max / 5 min idle).
-// Repositories (storage/, audit/, anomaly/, shadow/) borrow a connection
-// via acquire(), run their SQL, and let the Lease return it on scope exit.
+// configured in config.yaml. Repositories borrow a connection via acquire(),
+// run their SQL, and let the Lease return it on scope exit.
 
 #include <condition_variable>
 #include <memory>

@@ -1,15 +1,9 @@
 #pragma once
 // Hand-rolled Prometheus text-exposition registry -- a dependency-free
-// replacement for Micrometer + micrometer-registry-prometheus. Produces
-// the same metric families the original Grafana dashboard (darl-dashboard
-// .json) already queries:
+// replacement for a metrics client library. It produces Prometheus text
+// exposition for the service's decision and latency metrics:
 //   rate_limit_decisions_total{clientId,algorithm,decision}
 //   rate_limit_latency_seconds{algorithm}            (histogram: _bucket/_sum/_count)
-//   adaptive_limit_value{clientId}                   (gauge)
-//   anomaly_detected_total{clientId}
-//   darl_circuit_breaker_open                        (gauge 0/1)
-//   darl_adaptive_cache_hits_total / _misses_total
-//   darl_shadow_divergences_total
 
 #include <map>
 #include <mutex>

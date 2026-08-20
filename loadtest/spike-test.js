@@ -2,12 +2,10 @@
  * Spike Test — sudden 10x traffic increase (100 → 1000 RPS).
  *
  * Verifies the rate limiter absorbs load spikes without latency degradation.
- * Thresholds use P99_MS env var (default 50 ms for Docker-on-Windows;
- * use P99_MS=10 for native k6 on the same host as the app).
+ * Thresholds use the P99_MS environment variable (default 10 ms for local k6).
  *
- * Run:
- *   Get-Content loadtest/spike-test.js | docker run --rm -i grafana/k6 run `
- *     --env BASE_URL=http://host.docker.internal:8080 -
+ * Run with k6 installed locally:
+ *   k6 run loadtest/spike-test.js
  */
 import http from 'k6/http';
 import { check } from 'k6';

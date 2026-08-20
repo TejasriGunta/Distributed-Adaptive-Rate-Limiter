@@ -6,13 +6,10 @@
  *   - Redis memory stays flat (GCRA keys have 60 s TTL — bounded growth).
  *   - Async audit writes don't back up the PostgreSQL queue.
  *
- * Thresholds default to 50 ms for Docker-on-Windows (~13 ms network overhead).
- * Use --env P99_MS=10 when running native k6 on the same host as the app.
+ * Thresholds default to 10 ms for local k6 execution.
  *
- * Run:
- *   Get-Content loadtest/sustained-load.js | docker run --rm -i grafana/k6 run `
- *     --env BASE_URL=http://host.docker.internal:8080 `
- *     --env TARGET_RPS=500 -
+ * Run with k6 installed locally:
+ *   k6 run --env TARGET_RPS=500 loadtest/sustained-load.js
  */
 import http from 'k6/http';
 import { check } from 'k6';
@@ -28,7 +25,7 @@ const rejectedCounter = new Counter('rejected_requests');
 const BASE_URL    = __ENV.BASE_URL    || 'http://localhost:8080';
 const TARGET_RPS  = parseInt(__ENV.TARGET_RPS  || '500', 10);
 const DURATION    = __ENV.DURATION    || '5m';
-const P99_MS      = parseInt(__ENV.P99_MS      || '50',  10);
+const P99_MS      = parseInt(__ENV.P99_MS      || '10',  10);
 const CLIENT_IDS  = ['client-1', 'client-2', 'client-3', 'client-4'];
 
 // ── Scenario ──────────────────────────────────────────────────────────────────

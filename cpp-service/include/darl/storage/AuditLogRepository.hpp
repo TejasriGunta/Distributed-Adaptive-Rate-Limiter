@@ -1,7 +1,5 @@
 #pragma once
-// Equivalent to AuditLogRepository.java. Writes rate_limit_audit_log rows
-// and answers the two aggregate queries used by AdaptiveRateLimitService
-// (per-client rolling count) and AnomalyDetector (per-client-grouped count).
+// Writes rate_limit_audit_log rows for asynchronous request auditing.
 
 #include "darl/Models.hpp"
 #include "darl/PostgresPool.hpp"
