@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS client_configs (
     id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     client_id       TEXT NOT NULL UNIQUE,
     algorithm       TEXT NOT NULL DEFAULT 'GCRA'
-                        CHECK (algorithm IN ('TOKEN_BUCKET','SLIDING_WINDOW','FIXED_WINDOW','GCRA')),
+                        CHECK (algorithm IN ('TOKEN_BUCKET','GCRA')),
     rate_per_second INTEGER NOT NULL DEFAULT 100,
     burst_size      INTEGER NOT NULL DEFAULT 200,
     window_seconds  INTEGER NOT NULL DEFAULT 60,

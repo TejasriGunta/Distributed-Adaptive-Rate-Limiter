@@ -16,8 +16,8 @@ public:
 
     // clientId      identifies the caller (API key, user ID, IP, service name)
     // limit         maximum allowed requests in the configured window
-    // windowSeconds window length in seconds (used by sliding/fixed window)
-    // burstSize     max burst capacity (used by token bucket and GCRA)
+    // windowSeconds window length in seconds
+    // burstSize     max burst capacity
     virtual RateLimitResult checkAndConsume(const std::string& clientId, int limit,
                                              int windowSeconds, int burstSize) = 0;
 

@@ -8,13 +8,11 @@
 
 namespace darl {
 
-enum class Algorithm { TOKEN_BUCKET, SLIDING_WINDOW, FIXED_WINDOW, GCRA };
+enum class Algorithm { TOKEN_BUCKET, GCRA };
 
 inline std::string toString(Algorithm a) {
     switch (a) {
         case Algorithm::TOKEN_BUCKET:   return "TOKEN_BUCKET";
-        case Algorithm::SLIDING_WINDOW: return "SLIDING_WINDOW";
-        case Algorithm::FIXED_WINDOW:   return "FIXED_WINDOW";
         case Algorithm::GCRA:           return "GCRA";
     }
     throw std::invalid_argument("unreachable");
@@ -22,8 +20,6 @@ inline std::string toString(Algorithm a) {
 
 inline Algorithm algorithmFromString(const std::string& s) {
     if (s == "TOKEN_BUCKET")   return Algorithm::TOKEN_BUCKET;
-    if (s == "SLIDING_WINDOW") return Algorithm::SLIDING_WINDOW;
-    if (s == "FIXED_WINDOW")   return Algorithm::FIXED_WINDOW;
     if (s == "GCRA")           return Algorithm::GCRA;
     throw std::invalid_argument("Unknown algorithm: " + s);
 }

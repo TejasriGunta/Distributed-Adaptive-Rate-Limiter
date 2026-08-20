@@ -1,4 +1,5 @@
 cpp-service/build/
+cpp-service/build-msys/
 cpp-service/generated/
 **/__pycache__/
 *.pyc

@@ -9,8 +9,7 @@
 using namespace darl;
 
 static void testAlgorithmRoundTrip() {
-    for (Algorithm a : {Algorithm::TOKEN_BUCKET, Algorithm::SLIDING_WINDOW,
-                         Algorithm::FIXED_WINDOW, Algorithm::GCRA}) {
+    for (Algorithm a : {Algorithm::TOKEN_BUCKET, Algorithm::GCRA}) {
         assert(algorithmFromString(toString(a)) == a);
     }
     std::cout << "testAlgorithmRoundTrip OK\n";

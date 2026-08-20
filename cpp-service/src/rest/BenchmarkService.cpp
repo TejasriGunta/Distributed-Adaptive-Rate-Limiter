@@ -91,8 +91,7 @@ BenchmarkResult BenchmarkService::run(Algorithm algorithm, int requests, int lim
 std::vector<BenchmarkResult> BenchmarkService::runAll(int requests, int limit, int windowSeconds,
                                                         int burstSize) {
     std::vector<BenchmarkResult> results;
-    for (Algorithm a : {Algorithm::SLIDING_WINDOW, Algorithm::TOKEN_BUCKET, Algorithm::FIXED_WINDOW,
-                         Algorithm::GCRA}) {
+    for (Algorithm a : {Algorithm::TOKEN_BUCKET, Algorithm::GCRA}) {
         results.push_back(run(a, requests, limit, windowSeconds, burstSize));
     }
     return results;

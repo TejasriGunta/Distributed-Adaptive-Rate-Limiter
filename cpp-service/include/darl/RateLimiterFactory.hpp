@@ -1,6 +1,6 @@
 #pragma once
 // Selects the correct RateLimiter implementation for a given algorithm.
-// Owns the four singleton limiter instances (each is stateless -- all
+// Owns the two singleton limiter instances (each is stateless -- all
 // state lives in Redis -- so sharing one instance per algorithm across
 // threads is safe, same as the original @Component beans).
 
@@ -19,9 +19,7 @@ public:
     RateLimiter& forAlgorithm(Algorithm algorithm);
 
 private:
-    std::unique_ptr<RateLimiter> slidingWindow_;
     std::unique_ptr<RateLimiter> tokenBucket_;
-    std::unique_ptr<RateLimiter> fixedWindow_;
     std::unique_ptr<RateLimiter> gcra_;
 };
 
